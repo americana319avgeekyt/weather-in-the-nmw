@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e2238">
+<meta name="description" content="Weather in the NMW — an Acadia Weather regional desk for the North Maine Woods. Live checkpoint conditions, forecasts, radar, alerts and USGS river monitoring. Live data only, nothing hardcoded.">
+<title>Weather in the NMW | North Maine Woods</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--navy:#0e2238;--navy2:#16324f;--slate:#33475e;--green:#1e5c3a;--green2:#2e7d4f;--bg:#eef1f4;--card:#fff;--ink:#14202e;--muted:#5a6b7c;--line:#d7dee6;--amber:#9a5b00;--amberbg:#fff3d6;--red:#a41623;--redbg:#fde8ea;--okbg:#e6f4ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+a{color:#14508c}
+header.site{background:linear-gradient(180deg,var(--navy),var(--navy2));color:#fff;padding:14px 16px 0}
+.brand{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;max-width:1180px;margin:0 auto}
+.brand .mark{width:46px;height:46px;border:2px solid #7fc79a;border-radius:10px;display:grid;place-items:center;font-weight:800;color:#bfe6cf;background:rgba(255,255,255,.06)}
+.brand h1{margin:0;font-size:clamp(22px,4.5vw,34px);letter-spacing:.04em}
+.brand p{margin:2px 0 0;color:#c8d6e4;font-size:14px}
+.unit-toggle{margin-left:auto;display:flex;border:1px solid #5b7b99;border-radius:999px;overflow:hidden}
+.unit-toggle button{background:transparent;color:#dbe7f2;border:0;padding:8px 14px;font-size:15px;cursor:pointer}
+.unit-toggle button.active{background:#fff;color:var(--navy);font-weight:700}
+nav.main{max-width:1180px;margin:12px auto 0;display:flex;gap:4px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
+nav.main a{color:#e7eff7;text-decoration:none;white-space:nowrap;padding:8px 12px;border-radius:8px;font-size:14.5px}
+nav.main a:hover{background:rgba(255,255,255,.12)}
+nav.main a.switch{margin-left:auto;background:var(--green);color:#fff;font-weight:600}
+.offices{background:var(--slate);color:#e9f0f7}
+.offices .wrap{max-width:1180px;margin:0 auto;padding:10px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px 20px;font-size:13.5px}
+.offices strong{color:#fff}
+main{max-width:1180px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 16px;box-shadow:0 1px 3px rgba(16,36,56,.06)}
+.card h2{margin:0 0 6px;font-size:20px;color:var(--navy)}
+.card h3{margin:14px 0 6px;font-size:16px;color:var(--navy)}
+.sub{color:var(--muted);font-size:13.5px;margin:0 0 12px}
+#alerts-banner{border-radius:14px;padding:14px 16px;margin:0 0 16px;border:1px solid var(--line);background:var(--card)}
+#alerts-banner.warn{background:var(--redbg);border-color:#e5a3ab}
+#alerts-banner.watch{background:var(--amberbg);border-color:#e3c07a}
+#alerts-banner.clear{background:var(--okbg);border-color:#a9d3ba}
+#alerts-banner h2{margin:0 0 6px;font-size:18px}
+.alert-item{border-top:1px solid rgba(0,0,0,.12);padding:8px 0}
+.alert-item:first-of-type{border-top:0}
+.badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.05em;padding:2px 8px;border-radius:999px;vertical-align:middle}
+.badge.stale{background:var(--amberbg);color:var(--amber);border:1px solid #e3c07a}
+.badge.live{background:var(--okbg);color:var(--green);border:1px solid #a9d3ba}
+.badge.ice{background:#e3eefb;color:#14508c;border:1px solid #aecdf0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.obs{border:1px solid var(--line);border-top:4px solid var(--green2);border-radius:12px;padding:14px}
+.obs h3{margin:0 0 2px}
+.obs .big{font-size:38px;font-weight:750;color:var(--navy);line-height:1.1}
+.obs dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:10px 0;font-size:14px}
+.obs dt{color:var(--muted)}.obs dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.src{font-size:12.5px;color:var(--muted)}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.pill{border:1.5px solid var(--slate);background:#fff;color:var(--navy);border-radius:999px;padding:8px 14px;font-size:14.5px;cursor:pointer}
+.pill:hover{background:#eaf0f6}
+.pill.active{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:650}
+.office-label{font-size:12.5px;font-weight:700;letter-spacing:.06em;color:var(--green);text-transform:uppercase;margin:14px 0 2px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.05em}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.scrollx{overflow-x:auto}
+.periods{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.period{border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13.5px}
+.period strong{display:block;color:var(--navy)}
+.period .t{font-size:22px;font-weight:700}
+.hourly{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.hour{flex:0 0 86px;border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center;font-size:12.5px}
+.hour .t{font-size:17px;font-weight:700}
+#map{height:460px;border-radius:12px;border:1px solid var(--line);z-index:0}
+@media(max-width:640px){#map{height:360px}.obs .big{font-size:32px}}
+.legend{font-size:13px;color:var(--muted);margin-top:8px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin:0 4px 0 12px;vertical-align:-1px}
+.outlook-sec{border-left:4px solid var(--green2);padding:2px 0 2px 12px;margin:12px 0}
+.outlook-sec h3{margin:0 0 4px}
+.outlook-sec p{margin:0}
+.loading{color:var(--muted);font-style:italic}
+.err{color:var(--red)}
+footer{background:var(--navy);color:#c8d6e4;padding:22px 16px;font-size:13.5px}
+footer .wrap{max-width:1180px;margin:0 auto}
+footer a{color:#bfe6cf}
+.katahdin-note{background:#f3f7f4;border:1px solid #cfe3d6;border-radius:10px;padding:10px 12px;font-size:14px}
+</style>
+</head>
+<body>
+<header class="site">
+  <div class="brand">
+    <div class="mark" aria-hidden="true">NMW</div>
+    <div>
+      <h1>WEATHER IN THE NMW</h1>
+      <p>An Acadia Weather Regional Desk · North Maine Woods</p>
+    </div>
+    <div class="unit-toggle" role="group" aria-label="Temperature units">
+      <button type="button" id="unit-f" class="active" aria-pressed="true">°F</button>
+      <button type="button" id="unit-c" aria-pressed="false">°C</button>
+    </div>
+  </div>
+  <nav class="main" aria-label="Main navigation">
+    <a href="#outlook">Daily Outlook</a>
+    <a href="#checkpoints">Checkpoints</a>
+    <a href="#radar">Radar</a>
+    <a href="#alerts">Alerts</a>
+    <a href="#rivers">River Monitoring</a>
+    <a href="#sources">Sources &amp; Accuracy</a>
+    <a class="switch" href="https://americana319avgeekyt.github.io/acadia-weather/">Acadia Weather · Upper Saint John Valley ⇄</a>
+  </nav>
+</header>
+
+<div class="offices" aria-label="Regional offices">
+  <div class="wrap">
+    <div><strong>Clayton Lake Office (K40B)</strong><br>Central &amp; Interior NMW, north of Mount Katahdin</div>
+    <div><strong>Millinocket Office (KMLT)</strong><br>Southern NMW &amp; Golden Road corridor, south of Mount Katahdin, plus the Telos gate</div>
+    <div><strong>Estcourt, QC Office (ESCM1 + ECCC)</strong><br>Northern tip &amp; western Québec border corridor</div>
+    <div><strong>Network</strong><br>Connected to Acadia Weather's Madawaska, ME and Grand Falls, NB offices</div>
+  </div>
+</div>
+
+<main>
+  <section id="alerts" aria-label="Active alerts">
+    <div id="alerts-banner"><h2>Alerts</h2><p class="loading">Loading active NWS alerts for Northern Maine…</p></div>
+  </section>
+
+  <section class="card" aria-label="Live station observations">
+    <h2>Live Office Observations</h2>
+    <p class="sub">Fetched live from the National Weather Service when this page loads. Nothing here is hardcoded — if a station isn't reporting, it says so. Observations older than 90 minutes are flagged <span class="badge stale">STALE</span>.</p>
+    <div class="grid" id="obs-grid">
+      <div class="obs" id="obs-K40B"><h3>Clayton Lake Office · K40B</h3><p class="loading">Loading live observation…</p></div>
+      <div class="obs" id="obs-KMLT"><h3>Millinocket Office · KMLT</h3><p class="loading">Loading live observation…</p></div>
+      <div class="obs" id="obs-ESCM1"><h3>Estcourt, QC Office · ESCM1</h3><p class="loading">Loading live observation…</p></div>
+    </div>
+  </section>
+
+  <section class="card" id="outlook" aria-label="Daily outlook">
+    <h2>NMW Woods Outlook · Forecaster Jarvis</h2>
+    <p class="sub" id="outlook-sub">Built live from the NWS forecast for the Clayton Lake checkpoint and Open-Meteo sun times — no invented commentary. <span class="loading">Loading…</span></p>
+    <div id="outlook-body"><p class="loading">Loading today's outlook…</p></div>
+  </section>
+
+  <section class="card" id="checkpoints" aria-label="Checkpoints">
+    <h2>NMW Checkpoints</h2>
+    <p class="sub">Pick a gate or checkpoint. You'll get its overseeing office, the nearest live station observation, the NWS 7-day and hourly forecast where a U.S. gridpoint exists, and Open-Meteo precipitation estimates (labeled as model estimates). Québec border gates also link to Environment and Climate Change Canada.</p>
+    <div id="checkpoint-pills"></div>
+    <div id="checkpoint-detail"><p class="loading">Loading checkpoint…</p></div>
+  </section>
+
+  <section class="card" id="map-section" aria-label="Map">
+    <h2>North Maine Woods Map</h2>
+    <p class="sub">All 15 checkpoints, the 3 regional offices, the 9 USGS river gauges, and Mount Katahdin — the landmark on the north/south office split.</p>
+    <div id="map"></div>
+    <p class="legend"><span class="dot" style="background:#16324f"></span>Checkpoint<span class="dot" style="background:#2e7d4f"></span>Regional office<span class="dot" style="background:#14508c"></span>USGS river gauge<span class="dot" style="background:#a41623"></span>Mount Katahdin · dashed line = Katahdin latitude (45.904°N), the north/south office split</p>
+    <p class="katahdin-note"><strong>The Katahdin split:</strong> Clayton Lake Office covers the central and interior woods north of Mount Katahdin. Millinocket Office covers the southern woods and Golden Road corridor south of Katahdin, plus the Telos gate. Estcourt, QC Office covers the northern tip and the western Québec border corridor.</p>
+  </section>
+
+  <section class="card" id="radar" aria-label="Radar">
+    <h2>Radar</h2>
+    <p class="sub">Live RainViewer radar can be overlaid on the map above. For the Canadian side of the border corridor, use Environment and Climate Change Canada's radar.</p>
+    <p>
+      <button type="button" class="pill" id="radar-toggle">Show live radar on map</button>
+      <a class="pill" style="text-decoration:none;display:inline-block" href="https://www.rainviewer.com/map.html?loc=46.65,-69.4,7" target="_blank" rel="noopener">RainViewer full screen ↗</a>
+      <a class="pill" style="text-decoration:none;display:inline-block" href="https://weather.gc.ca/radar/index_e.html" target="_blank" rel="noopener">ECCC radar (Canada) ↗</a>
+    </p>
+    <p class="src" id="radar-status">Radar imagery: RainViewer (composite, updated roughly every 10 minutes) and ECCC GeoMet. Radar is an estimate of precipitation aloft — in the woods, always confirm conditions at the gate.</p>
+  </section>
+
+  <section class="card" id="rivers" aria-label="River monitoring">
+    <h2>River Monitoring · 9 USGS Gauges</h2>
+    <p class="sub">Live stream discharge (cfs) and gage height (ft) from USGS, fetched in one call when the page loads. In winter, ice-affected discharge is shown as <span class="badge ice">Ice-affected (stage only)</span> instead of a blank or bogus number. Readings older than 90 minutes are flagged <span class="badge stale">STALE</span>.</p>
+    <div id="river-body"><p class="loading">Loading live USGS river data…</p></div>
+  </section>
+
+  <section class="card" id="sources" aria-label="Sources and accuracy">
+    <h2>Sources &amp; Accuracy</h2>
+    <p class="sub">Weather in the NMW is an independent Acadia Weather regional desk. It is not the National Weather Service, Environment and Climate Change Canada, or USGS — it displays their public data with attribution and never issues official warnings.</p>
+    <div class="scrollx"><table>
+      <thead><tr><th>What you see</th><th>Source</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td>Clayton Lake office observation</td><td>NWS station K40B</td><td>Nearest station for Clayton Lake, Allagash, Little Black, Fish River, Six Mile and Oxbow checkpoints.</td></tr>
+        <tr><td>Millinocket office observation</td><td>NWS station KMLT</td><td>Nearest station for Telos, Nesowadnehunk / Abol, Twenty Mile / Pittston Farm and Seboomook.</td></tr>
+        <tr><td>Estcourt, QC office observation</td><td>NWS station ESCM1 + ECCC</td><td>Nearest station for Estcourt Station, St. Pamphile, Daaquam, Lac-Frontière and St. Aurelie. Québec gates link to ECCC forecasts.</td></tr>
+        <tr><td>Checkpoint 7-day &amp; hourly forecasts</td><td>NWS gridpoints (api.weather.gov/points)</td><td>U.S. checkpoints only. Québec checkpoints have no NWS gridpoint, so ECCC + Open-Meteo are shown instead — never a faked NWS forecast.</td></tr>
+        <tr><td>Precipitation estimates &amp; sun times</td><td>Open-Meteo</td><td>Model estimates, always labeled as such. Not observations.</td></tr>
+        <tr><td>Alerts banner</td><td>NWS active alerts, zones MEZ001, MEZ003, MEZ004, MEZ010</td><td>Official NWS watches, warnings and advisories for Northern Maine, shown as issued.</td></tr>
+        <tr><td>River discharge &amp; gage height</td><td>USGS NWIS instantaneous values</td><td>Parameters 00060 (cfs) and 00065 (ft). Ice-qualified discharge shown as ice-affected, stage only.</td></tr>
+        <tr><td>Radar</td><td>RainViewer · ECCC GeoMet</td><td>Composite radar imagery; coverage thins far from radar sites in the interior woods.</td></tr>
+        <tr><td>Gate hours &amp; woods access</td><td><a href="https://northmainewoods.org" target="_blank" rel="noopener">northmainewoods.org</a></td><td>Official North Maine Woods gate hours, fees and rules. Check before you drive in — roads and gates change with conditions.</td></tr>
+      </tbody>
+    </table></div>
+    <h3>Accuracy rules</h3>
+    <p>Zero fabrication: every live number on this page is fetched when the page loads, with its source and observation time shown. Loading states show until data arrives, missing values say "not reporting," and anything older than 90 minutes carries a STALE badge. If a feed fails, the page says so instead of showing old or invented numbers.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong style="color:#fff">WEATHER IN THE NMW</strong> · An Acadia Weather Regional Desk · North Maine Woods<br>
+    Sister desk: <a href="https://americana319avgeekyt.github.io/acadia-weather/">Acadia Weather — Upper Saint John Valley</a> (Madawaska, ME · Grand Falls, NB)<br>
+    Data: National Weather Service · Environment and Climate Change Canada · USGS · Open-Meteo · RainViewer · OpenStreetMap. Independent site — not an official warning source. For official warnings, use weather.gov and weather.gc.ca.</p>
+  </div>
+</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+let UNIT="F";
+const OFFICES={
+ clayton:{name:"Clayton Lake Office",station:"K40B",lat:46.6114,lon:-69.5331,area:"Central & Interior NMW (north of Mount Katahdin)"},
+ millinocket:{name:"Millinocket Office",station:"KMLT",lat:45.6570,lon:-68.7090,area:"Southern NMW & Golden Road corridor (south of Mount Katahdin, plus the Telos gate)"},
+ estcourt:{name:"Estcourt, QC Office",station:"ESCM1",lat:47.4567,lon:-69.2244,area:"Northern tip & western Québec border corridor"}
+};
+const CHECKPOINTS=[
+ {name:"Clayton Lake",lat:46.6114,lon:-69.5331,office:"clayton"},
+ {name:"Allagash",lat:47.0875,lon:-69.0489,office:"clayton"},
+ {name:"Little Black",lat:47.1250,lon:-69.0950,office:"clayton"},
+ {name:"Fish River",lat:46.7745,lon:-68.5015,office:"clayton"},
+ {name:"Six Mile",lat:46.6345,lon:-68.5450,office:"clayton"},
+ {name:"Oxbow",lat:46.4250,lon:-68.4950,office:"clayton"},
+ {name:"Telos",lat:46.1292,lon:-69.1244,office:"millinocket"},
+ {name:"Nesowadnehunk / Abol",lat:45.8850,lon:-69.0450,office:"millinocket"},
+ {name:"Twenty Mile / Pittston Farm",lat:45.9250,lon:-69.9250,office:"millinocket"},
+ {name:"Seboomook",lat:45.8900,lon:-69.7200,office:"millinocket"},
+ {name:"Estcourt Station",lat:47.4567,lon:-69.2244,office:"estcourt",qc:true},
+ {name:"St. Pamphile",lat:46.9680,lon:-69.7850,office:"estcourt",qc:true},
+ {name:"Daaquam",lat:46.5350,lon:-70.0350,office:"estcourt",qc:true},
+ {name:"Lac-Frontière",lat:46.6650,lon:-70.1150,office:"estcourt",qc:true},
+ {name:"St. Aurelie",lat:46.1436,lon:-70.3056,office:"estcourt",qc:true}
+];
+const GAUGES=[
+ {id:"01010070",name:"Big Black River nr Depot Mtn",office:"estcourt"},
+ {id:"01010500",name:"St. John River at Dickey",office:"estcourt"},
+ {id:"01010000",name:"St. John River at Ninemile Bridge",office:"clayton"},
+ {id:"01011000",name:"Allagash River nr Allagash",office:"clayton"},
+ {id:"01012960",name:"Fish River at Soldier Pond",office:"clayton"},
+ {id:"01017000",name:"Aroostook River at Washburn",office:"clayton"},
+ {id:"01027200",name:"North Branch Penobscot nr Pittston Farm",office:"millinocket"},
+ {id:"01027240",name:"South Branch Penobscot nr Canada Falls",office:"millinocket"},
+ {id:"01029100",name:"East Branch Penobscot below Grand Lake Matagamon",office:"millinocket"}
+];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function fmtTempC(c){if(c==null||isNaN(c))return"—";return UNIT==="F"?Math.round(c*9/5+32)+"°F":Math.round(c*10)/10+"°C"}
+function fmtTempF(f){if(f==null||isNaN(f))return"—";return UNIT==="F"?Math.round(f)+"°F":Math.round((f-32)*5/9*10)/10+"°C"}
+function ageBadge(iso){if(!iso)return"";const mins=Math.round((Date.now()-new Date(iso))/60000);
+ const when=new Date(iso).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+ const age=mins<60?mins+" min ago":mins<1440?Math.floor(mins/60)+" h "+(mins%60)+" min ago":Math.floor(mins/1440)+" d ago";
+ return when+" ("+age+") "+(mins>90?'<span class="badge stale">STALE</span>':'<span class="badge live">LIVE</span>')}
+async function getJSON(url){const r=await fetch(url,{headers:{Accept:"application/geo+json, application/json"}});if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
+const obsCache={};
+async function loadObs(station){
+ const el=$("#obs-"+station);const office=Object.values(OFFICES).find(o=>o.station===station);
+ try{
+  const d=await getJSON("https://api.weather.gov/stations/"+station+"/observations/latest");
+  const p=d.properties;obsCache[station]=p;
+  const v=k=>p[k]&&p[k].value!=null?p[k].value:null;
+  const wind=v("windSpeed"),gust=v("windGust"),dir=v("windDirection");
+  const dirs=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+  const windTxt=wind==null?"not reporting":(dir!=null?dirs[Math.round(dir/22.5)%16]+" ":"")+(UNIT==="F"?Math.round(wind*0.621371)+" mph":Math.round(wind)+" km/h")+(gust!=null?" gusting "+(UNIT==="F"?Math.round(gust*0.621371)+" mph":Math.round(gust)+" km/h"):"");
+  const dew=v("dewpoint"),rh=v("relativeHumidity"),pres=v("barometricPressure"),vis=v("visibility");
+  el.innerHTML="<h3>"+esc(office.name)+" · "+station+"</h3><p class='sub' style='margin:0'>"+esc(office.area)+"</p>"+
+   "<div class='big'>"+(v("temperature")==null?"Not reporting":fmtTempC(v("temperature")))+"</div>"+
+   "<div>"+esc(p.textDescription||"Conditions not reported")+"</div><dl>"+
+   "<dt>Wind</dt><dd>"+windTxt+"</dd>"+
+   "<dt>Dew point</dt><dd>"+(dew==null?"not reporting":fmtTempC(dew))+"</dd>"+
+   "<dt>Humidity</dt><dd>"+(rh==null?"not reporting":Math.round(rh)+"%")+"</dd>"+
+   "<dt>Pressure</dt><dd>"+(pres==null?"not reporting":(pres/100).toFixed(1)+" hPa")+"</dd>"+
+   "<dt>Visibility</dt><dd>"+(vis==null?"not reporting":(UNIT==="F"?(vis/1609.34).toFixed(1)+" mi":(vis/1000).toFixed(1)+" km"))+"</dd></dl>"+
+   "<p class='src'>Source: NWS station "+station+" · Observed "+ageBadge(p.timestamp)+"</p>";
+ }catch(e){el.innerHTML="<h3>"+esc(office.name)+" · "+station+"</h3><p class='err'>Live observation unavailable right now ("+esc(e.message)+"). No substitute numbers are shown.</p>"}
+}
+async function loadAlerts(){
+ const el=$("#alerts-banner");
+ try{
+  const d=await getJSON("https://api.weather.gov/alerts/active?zone=MEZ001,MEZ003,MEZ004,MEZ010");
+  const feats=d.features||[];
+  if(!feats.length){el.className="clear";el.innerHTML="<h2>Alerts</h2><p><strong>No active NWS alerts</strong> for Northern Maine zones MEZ001, MEZ003, MEZ004, MEZ010 as of "+new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+". Source: NWS.</p>";return}
+  const hasWarn=feats.some(f=>/Warning/.test(f.properties.event||""));
+  el.className=hasWarn?"warn":"watch";
+  el.innerHTML="<h2>⚠ Active NWS Alerts — Northern Maine ("+feats.length+")</h2>"+feats.map(f=>{const p=f.properties;
+   return "<div class='alert-item'><strong>"+esc(p.event)+"</strong> — "+esc(p.areaDesc||"")+"<br>"+esc(p.headline||"")+
+   "<br><span class='src'>Issued by "+esc(p.senderName||"NWS")+" · Effective "+(p.effective?new Date(p.effective).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"—")+" · Expires "+(p.expires?new Date(p.expires).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"—")+"</span>"+
+   (p.description?"<details><summary>Full NWS text</summary><p style='white-space:pre-wrap'>"+esc(p.description)+"</p>"+(p.instruction?"<p style='white-space:pre-wrap'><strong>Precautionary actions:</strong> "+esc(p.instruction)+"</p>":"")+"</details>":"")+"</div>"}).join("")+
+   "<p class='src'>Official alerts as issued by the National Weather Service. Weather in the NMW does not issue warnings.</p>";
+ }catch(e){el.innerHTML="<h2>Alerts</h2><p class='err'>Could not load NWS alerts ("+esc(e.message)+"). Check <a href='https://www.weather.gov/car/' target='_blank' rel='noopener'>weather.gov/car</a> directly.</p>"}
+}
+function openMeteoURL(cp){return "https://api.open-meteo.com/v1/forecast?latitude="+cp.lat+"&longitude="+cp.lon+"&hourly=precipitation,precipitation_probability,temperature_2m&daily=sunrise,sunset,precipitation_sum,precipitation_probability_max&timezone=America%2FNew_York&forecast_days=7"}
+async function nwsForecast(cp){
+ const pts=await getJSON("https://api.weather.gov/points/"+cp.lat+","+cp.lon);
+ const props=pts.properties;
+ const [fc,hr]=await Promise.all([getJSON(props.forecast),getJSON(props.forecastHourly)]);
+ return {grid:props.gridId+" "+props.gridX+","+props.gridY,periods:fc.properties.periods,hourly:hr.properties.periods};
+}
+let currentCP=CHECKPOINTS[0];
+async function loadCheckpoint(cp){
+ currentCP=cp;
+ document.querySelectorAll(".pill[data-cp]").forEach(b=>b.classList.toggle("active",b.dataset.cp===cp.name));
+ const office=OFFICES[cp.office];const el=$("#checkpoint-detail");
+ el.innerHTML="<p class='loading'>Loading live forecast for "+esc(cp.name)+"…</p>";
+ let html="<h3>"+esc(cp.name)+" Checkpoint</h3><p class='sub'>Overseeing office: <strong>"+esc(office.name)+"</strong> · Nearest station: <strong>"+office.station+"</strong> · "+cp.lat.toFixed(4)+", "+cp.lon.toFixed(4)+"</p>";
+ const obs=obsCache[office.station];
+ if(obs){html+="<p>Nearest live observation ("+office.station+"): <strong>"+(obs.temperature&&obs.temperature.value!=null?fmtTempC(obs.temperature.value):"temperature not reporting")+"</strong> · "+esc(obs.textDescription||"")+"<br><span class='src'>Observed "+ageBadge(obs.timestamp)+"</span></p>"}
+ if(cp.qc){html+="<p>Québec border gate: official forecast from <a href='https://weather.gc.ca/canada_e.html' target='_blank' rel='noopener'>Environment and Climate Change Canada ↗</a>. NWS gridpoints cover U.S. territory only, so no NWS forecast is shown for this gate.</p>"}
+ el.innerHTML=html+"<p class='loading'>Fetching forecast…</p>";
+ const jobs=[];
+ if(!cp.qc)jobs.push(nwsForecast(cp).then(r=>({type:"nws",r})).catch(e=>({type:"nwsErr",e})));
+ jobs.push(getJSON(openMeteoURL(cp)).then(r=>({type:"om",r})).catch(e=>({type:"omErr",e})));
+ const results=await Promise.all(jobs);
+ for(const res of results){
+  if(res.type==="nws"){
+   html+="<h3>7-Day Forecast · NWS gridpoint "+esc(res.r.grid)+"</h3><div class='periods'>"+
+    res.r.periods.slice(0,14).map(p=>"<div class='period'><strong>"+esc(p.name)+"</strong><span class='t'>"+fmtTempF(p.temperature)+"</span><br>"+esc(p.shortForecast)+"<br><span class='src'>Wind "+esc(p.windSpeed)+" "+esc(p.windDirection)+(p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value!=null?" · Precip "+p.probabilityOfPrecipitation.value+"%":"")+"</span></div>").join("")+"</div>";
+   html+="<h3>Hourly Forecast · NWS</h3><div class='hourly'>"+
+    res.r.hourly.slice(0,24).map(p=>"<div class='hour'>"+new Date(p.startTime).toLocaleTimeString([], {hour:"numeric"})+"<br><span class='t'>"+fmtTempF(p.temperature)+"</span><br>"+esc(p.shortForecast)+"<br><span class='src'>"+esc(p.windSpeed)+" "+esc(p.windDirection)+"</span></div>").join("")+"</div>";
+  }else if(res.type==="nwsErr"){
+   html+="<p class='err'>NWS forecast unavailable for this checkpoint ("+esc(res.e.message)+"). No substitute forecast is shown.</p>";
+  }else if(res.type==="om"){
+   const d=res.r.daily,h=res.r.hourly;
+   html+="<h3>Precipitation Estimates · Open-Meteo (model estimates, not observations)</h3><div class='scrollx'><table><thead><tr><th>Day</th><th class='num'>Precip total (model)</th><th class='num'>Max precip chance (model)</th><th>Sunrise</th><th>Sunset</th></tr></thead><tbody>"+
+    d.time.map((t,i)=>"<tr><td>"+new Date(t+"T12:00:00").toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})+"</td><td class='num'>"+(d.precipitation_sum[i]==null?"—":d.precipitation_sum[i].toFixed(1)+" mm")+"</td><td class='num'>"+(d.precipitation_probability_max[i]==null?"—":d.precipitation_probability_max[i]+"%")+"</td><td>"+new Date(d.sunrise[i]).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+"</td><td>"+new Date(d.sunset[i]).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+"</td></tr>").join("")+"</tbody></table></div>"+
+    "<p class='src'>Source: Open-Meteo model guidance for "+cp.lat.toFixed(4)+", "+cp.lon.toFixed(4)+". Treat amounts as estimates — interior-woods totals vary by elevation and banding.</p>";
+  }else if(res.type==="omErr"){
+   html+="<p class='err'>Open-Meteo estimates unavailable ("+esc(res.e.message)+").</p>";
+  }
+ }
+ el.innerHTML=html;
+}
+function buildPills(){
+ const wrap=$("#checkpoint-pills");
+ for(const key of Object.keys(OFFICES)){
+  const label=document.createElement("div");label.className="office-label";label.textContent=OFFICES[key].name+" · "+OFFICES[key].station;wrap.appendChild(label);
+  const row=document.createElement("div");row.className="pills";
+  CHECKPOINTS.filter(c=>c.office===key).forEach(cp=>{
+   const b=document.createElement("button");b.type="button";b.className="pill";b.dataset.cp=cp.name;b.textContent=cp.name;
+   b.addEventListener("click",()=>loadCheckpoint(cp));row.appendChild(b);
+  });
+  wrap.appendChild(row);
+ }
+}
+async function loadOutlook(){
+ const body=$("#outlook-body"),sub=$("#outlook-sub");const cp=CHECKPOINTS[0];
+ try{
+  const [nws,om]=await Promise.all([nwsForecast(cp),getJSON(openMeteoURL(cp)).catch(()=>null)]);
+  const day=nws.periods.find(p=>p.isDaytime)||nws.periods[0];
+  const night=nws.periods.find(p=>!p.isDaytime)||nws.periods[1];
+  const hazards=[];
+  const txt=(day.detailedForecast+" "+(night?night.detailedForecast:"")).toLowerCase();
+  if(/snow|ice|sleet|freezing/.test(txt))hazards.push("Snow/ice in the forecast — expect slick logging roads, especially shaded grades and bridge decks. Carry chains where required and slow down for loaded trucks.");
+  if(/rain|shower|thunderstorm/.test(txt))hazards.push("Rain in the forecast — watch for mud-season soft spots, washouts at culverts, and rising brooks at low crossings. Never drive through flooded road sections.");
+  if(/wind/.test(txt)&&/(2[5-9]|[3-9]\d)\s*mph/.test(day.windSpeed+" "+(night?night.windSpeed:"")))hazards.push("Strong wind — watch for blowdowns across woods roads, especially after wet or icy periods.");
+  if(!hazards.length)hazards.push("No snow, ice, heavy rain or strong-wind signal in the current NWS periods for Clayton Lake. Standard woods caution still applies: soft shoulders, washouts after rain, and ice-out/freeze-up changes on lakes and rivers — check the river gauges below and gate conditions at northmainewoods.org before heading in.");
+  hazards.push("Fire danger and burn restrictions are set by the Maine Forest Service, not this desk — check current conditions before any open burning.");
+  let sun="Sun times unavailable from Open-Meteo right now.";
+  if(om&&om.daily&&om.daily.sunrise&&om.daily.sunrise[0]){
+   sun="Sunrise "+new Date(om.daily.sunrise[0]).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+" · Sunset "+new Date(om.daily.sunset[0]).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+" (Open-Meteo, Clayton Lake). Short winter days mean headlamps and a hard turnaround time in the interior woods.";
+  }
+  sub.innerHTML="Built live from the NWS forecast for the Clayton Lake checkpoint (gridpoint "+esc(nws.grid)+") and Open-Meteo sun times — no invented commentary. Generated "+new Date().toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+".";
+  body.innerHTML=
+   "<div class='outlook-sec'><h3>Today / Day — "+esc(day.name)+"</h3><p><strong>"+fmtTempF(day.temperature)+"</strong> · "+esc(day.detailedForecast)+"</p></div>"+
+   (night?"<div class='outlook-sec'><h3>Tonight / Night — "+esc(night.name)+"</h3><p><strong>"+fmtTempF(night.temperature)+"</strong> · "+esc(night.detailedForecast)+"</p></div>":"")+
+   "<div class='outlook-sec'><h3>Woods &amp; Road Hazards</h3>"+hazards.map(h=>"<p>"+esc(h)+"</p>").join("")+"</div>"+
+   "<div class='outlook-sec'><h3>Sun &amp; Moon</h3><p>"+esc(sun)+"</p></div>"+
+   "<p class='src'>Sources: NWS Caribou gridpoint forecast and Open-Meteo. This outlook is a live-data summary, not an official warning. Official watches and warnings appear in the Alerts banner above.</p>";
+ }catch(e){body.innerHTML="<p class='err'>Outlook unavailable — the live NWS forecast could not be loaded ("+esc(e.message)+"). Nothing is filled in by hand.</p>"}
+}
+let map,radarLayer=null;
+function initMap(){
+ map=L.map("map").setView([46.65,-69.40],7);
+ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap contributors",maxZoom:15}).addTo(map);
+ L.polyline([[45.904,-70.6],[45.904,-67.8]],{color:"#a41623",weight:2,dashArray:"6 6"}).addTo(map)
+  .bindPopup("Mount Katahdin latitude (45.904°N) — north/south office split");
+ const pin=color=>L.divIcon({className:"",html:"<span style='display:block;width:14px;height:14px;border-radius:50%;background:"+color+";border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)'></span>",iconSize:[14,14],iconAnchor:[7,7]});
+ CHECKPOINTS.forEach(cp=>L.marker([cp.lat,cp.lon],{icon:pin("#16324f")}).addTo(map)
+  .bindPopup("<strong>"+esc(cp.name)+" Checkpoint</strong><br>"+esc(OFFICES[cp.office].name)+" · "+OFFICES[cp.office].station+"<br><a href='#checkpoints' onclick='return false'>Select it in the Checkpoints section above</a>"));
+ Object.values(OFFICES).forEach(o=>L.marker([o.lat,o.lon],{icon:pin("#2e7d4f")}).addTo(map)
+  .bindPopup("<strong>"+esc(o.name)+"</strong> ("+o.station+")<br>"+esc(o.area)));
+ L.marker([45.904,-68.922],{icon:pin("#a41623")}).addTo(map)
+  .bindPopup("<strong>Mount Katahdin</strong> (45.904, -68.922)<br>Landmark on the north/south office split: Clayton Lake Office north of Katahdin, Millinocket Office south of Katahdin (plus Telos).");
+ window.__gaugePin=pin;
+}
+async function toggleRadar(){
+ const btn=$("#radar-toggle"),status=$("#radar-status");
+ if(radarLayer){map.removeLayer(radarLayer);radarLayer=null;btn.textContent="Show live radar on map";return}
+ btn.textContent="Loading radar…";
+ try{
+  const d=await getJSON("https://api.rainviewer.com/public/weather-maps.json");
+  const frames=(d.radar&&d.radar.past)||[];const last=frames[frames.length-1];
+  if(!last)throw new Error("no radar frames");
+  radarLayer=L.tileLayer("https://tilecache.rainviewer.com"+last.path+"/256/{z}/{x}/{y}/2/1_1.png",{opacity:.65,attribution:"RainViewer"});
+  radarLayer.addTo(map);btn.textContent="Hide live radar";
+  status.textContent="RainViewer radar frame: "+new Date(last.time*1000).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+". ECCC GeoMet radar covers the Canadian side — link above.";
+  document.getElementById("map-section").scrollIntoView({behavior:"smooth"});
+ }catch(e){btn.textContent="Show live radar on map";status.innerHTML="<span class='err'>RainViewer radar could not load ("+esc(e.message)+"). Use the RainViewer or ECCC links above.</span>"}
+}
+async function loadRivers(){
+ const el=$("#river-body");
+ const sites=GAUGES.map(g=>g.id).join(",");
+ try{
+  const d=await getJSON("https://waterservices.usgs.gov/nwis/iv/?format=json&sites="+sites+"&parameterCd=00060,00065");
+  const series=d.value.timeSeries||[];const bySite={};
+  series.forEach(t=>{
+   const id=t.sourceInfo.siteCode[0].value,param=t.variable.variableCode[0].value;
+   const vals=(t.values[0]&&t.values[0].value)||[];const last=vals[vals.length-1];
+   bySite[id]=bySite[id]||{geo:t.sourceInfo.geoLocation&&t.sourceInfo.geoLocation.geogLocation};
+   bySite[id][param]=last||null;
+  });
+  let html="";
+  for(const key of Object.keys(OFFICES)){
+   html+="<h3>"+esc(OFFICES[key].name)+"</h3><div class='scrollx'><table><thead><tr><th>Gauge</th><th class='num'>Discharge</th><th class='num'>Gage height</th><th>Observed</th></tr></thead><tbody>";
+   GAUGES.filter(g=>g.office===key).forEach(g=>{
+    const s=bySite[g.id]||{};const q=s["00060"],h=s["00065"];
+    let qTxt;
+    if(!q)qTxt="not reporting";
+    else if((q.qualifiers||[]).includes("Ice")||q.value==="-999999"||Number(q.value)<0)qTxt='<span class="badge ice">Ice-affected (stage only)</span>';
+    else qTxt=Number(q.value).toLocaleString()+" cfs";
+    const hTxt=!h||h.value==="-999999"?"not reporting":Number(h.value).toFixed(2)+" ft";
+    const when=(h&&h.dateTime)||(q&&q.dateTime);
+    html+="<tr><td><a href='https://waterdata.usgs.gov/monitoring-location/"+g.id+"/' target='_blank' rel='noopener'>"+esc(g.name)+"</a><br><span class='src'>USGS "+g.id+"</span></td><td class='num'>"+qTxt+"</td><td class='num'>"+hTxt+"</td><td>"+(when?ageBadge(when):"—")+"</td></tr>";
+    if(s.geo&&window.__gaugePin&&map){
+     L.marker([s.geo.latitude,s.geo.longitude],{icon:window.__gaugePin("#14508c")}).addTo(map)
+      .bindPopup("<strong>"+esc(g.name)+"</strong><br>USGS "+g.id+" · "+esc(OFFICES[key].name)+"<br>See River Monitoring for live discharge and stage.");
+    }
+   });
+   html+="</tbody></table></div>";
+  }
+  el.innerHTML=html+"<p class='src'>Source: USGS NWIS instantaneous values, parameters 00060 (discharge, cfs) and 00065 (gage height, ft), fetched "+new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+". Provisional data, subject to revision.</p>";
+ }catch(e){el.innerHTML="<p class='err'>Live USGS river data unavailable ("+esc(e.message)+"). No substitute numbers are shown. Try <a href='https://waterdata.usgs.gov/nwis/rt' target='_blank' rel='noopener'>USGS Water Data</a> directly.</p>"}
+}
+function setUnit(u){
+ UNIT=u;
+ $("#unit-f").classList.toggle("active",u==="F");$("#unit-c").classList.toggle("active",u==="C");
+ $("#unit-f").setAttribute("aria-pressed",u==="F");$("#unit-c").setAttribute("aria-pressed",u==="C");
+ ["K40B","KMLT","ESCM1"].forEach(loadObs);
+ loadCheckpoint(currentCP);loadOutlook();
+}
+$("#unit-f").addEventListener("click",()=>setUnit("F"));
+$("#unit-c").addEventListener("click",()=>setUnit("C"));
+$("#radar-toggle").addEventListener("click",toggleRadar);
+buildPills();initMap();
+loadAlerts();
+Promise.all(["K40B","KMLT","ESCM1"].map(loadObs)).then(()=>loadCheckpoint(CHECKPOINTS[0]));
+loadOutlook();loadRivers();
+setInterval(()=>{loadAlerts();["K40B","KMLT","ESCM1"].forEach(loadObs);loadRivers()},10*60*1000);
+</script>
+</body>
+</html>
