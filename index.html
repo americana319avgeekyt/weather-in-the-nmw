@@ -361,7 +361,8 @@ async function loadOutlook(){
 }
 let map,radarLayer=null;
 function initMap(){
- map=L.map("map").setView([46.65,-69.40],7);
+ map=L.map("map",{minZoom:6,maxZoom:15}).setView([46.65,-69.40],7);
+ setTimeout(()=>{map.invalidateSize();map.setView([46.65,-69.40],7)},300);
  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap contributors",maxZoom:15}).addTo(map);
  L.polyline([[45.904,-70.6],[45.904,-67.8]],{color:"#a41623",weight:2,dashArray:"6 6"}).addTo(map)
   .bindPopup("Mount Katahdin latitude (45.904°N) — north/south office split");
