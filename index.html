@@ -275,7 +275,7 @@ async function loadAlerts(){
   el.className=hasWarn?"warn":"watch";
   el.innerHTML="<h2>⚠ Active NWS Alerts — Northern Maine ("+feats.length+")</h2>"+feats.map(f=>{const p=f.properties;
    return "<div class='alert-item'><strong>"+esc(p.event)+"</strong> — "+esc(p.areaDesc||"")+"<br>"+esc(p.headline||"")+
-   "<br><span class='src'>Issued by "+esc(p.senderName||"NWS")+" · Effective "+(p.effective?new Date(p.effective).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"—")+" · Expires "+(p.expires?new Date(p.expires).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"—")+"</span>"+
+   "<br><span class='src'>Issued by "+esc(p.senderName||"NWS")+" · In effect "+((p.onset||p.effective)?new Date(p.onset||p.effective).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"—")+" – "+((p.ends||p.expires)?new Date(p.ends||p.expires).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"—")+"</span>"+
    (p.description?"<details><summary>Full NWS text</summary><p style='white-space:pre-wrap'>"+esc(p.description)+"</p>"+(p.instruction?"<p style='white-space:pre-wrap'><strong>Precautionary actions:</strong> "+esc(p.instruction)+"</p>":"")+"</details>":"")+"</div>"}).join("")+
    "<p class='src'>Official alerts as issued by the National Weather Service. Weather in the NMW does not issue warnings.</p>";
  }catch(e){el.innerHTML="<h2>Alerts</h2><p class='err'>Could not load NWS alerts ("+esc(e.message)+"). Check <a href='https://www.weather.gov/car/' target='_blank' rel='noopener'>weather.gov/car</a> directly.</p>"}
