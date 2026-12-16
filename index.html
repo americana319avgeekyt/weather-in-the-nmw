@@ -80,7 +80,7 @@ footer{background:var(--navy);color:#c8d6e4;padding:22px 16px;font-size:13.5px}
 footer .wrap{max-width:1180px;margin:0 auto}
 footer a{color:#bfe6cf}
 .katahdin-note{background:#f3f7f4;border:1px solid #cfe3d6;border-radius:10px;padding:10px 12px;font-size:14px}
-</style>
+.bulletin{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;background:#111827;color:#f9fafb;padding:16px;border-radius:12px;overflow-x:auto}.leaflet-tooltip{font-size:10px;padding:1px 4px}</style>
 </head>
 <body>
 <header class="site">
@@ -108,8 +108,8 @@ footer a{color:#bfe6cf}
 
 <div class="offices" aria-label="Regional offices">
   <div class="wrap">
-    <div><strong>Clayton Lake Office (K40B)</strong><br>Central &amp; Interior NMW, north of Mount Katahdin</div>
-    <div><strong>Millinocket Office (KMLT)</strong><br>Southern NMW &amp; Golden Road corridor, south of Mount Katahdin, plus the Telos gate</div>
+    <div><strong>Clayton Lake Office (K40B)</strong><br>Central Tier, between 45.904°N and 46.610°N</div>
+    <div><strong>Millinocket Office (KMLT)</strong><br>Southern Tier, south of 45.904°N</div>
     <div><strong>Estcourt, QC Office (ESCM1 + ECCC)</strong><br>Northern tip &amp; western Québec border corridor</div>
     <div><strong>Network</strong><br>Connected to Acadia Weather's Madawaska, ME and Grand Falls, NB offices</div>
   </div>
@@ -119,6 +119,7 @@ footer a{color:#bfe6cf}
   <section id="alerts" aria-label="Active alerts">
     <div id="alerts-banner"><h2>Alerts</h2><p class="loading">Loading active NWS alerts for Northern Maine…</p></div>
   </section>
+<section id="witnmw-bulletins"><h2>WITNMW Bulletins</h2><div id="bulletin-body"><p class="loading">Checking automated bulletin triggers…</p></div></section>
 
   <section class="card" aria-label="Live station observations">
     <h2>Live Office Observations</h2>
@@ -145,10 +146,10 @@ footer a{color:#bfe6cf}
 
   <section class="card" id="map-section" aria-label="Map">
     <h2>North Maine Woods Map</h2>
-    <p class="sub">All 15 checkpoints, the 3 regional offices, the 9 USGS river gauges, and Mount Katahdin — the landmark on the north/south office split.</p>
+    <p class="sub">All 20 checkpoints, the 3 regional offices, the 10 USGS river gauges, and Mount Katahdin — the landmark on the north/south office split.</p>
     <div id="map"></div>
-    <p class="legend"><span class="dot" style="background:#16324f"></span>Checkpoint<span class="dot" style="background:#2e7d4f"></span>Regional office<span class="dot" style="background:#14508c"></span>USGS river gauge<span class="dot" style="background:#a41623"></span>Mount Katahdin · dashed line = Katahdin latitude (45.904°N), the north/south office split</p>
-    <p class="katahdin-note"><strong>The Katahdin split:</strong> Clayton Lake Office covers the central and interior woods north of Mount Katahdin. Millinocket Office covers the southern woods and Golden Road corridor south of Katahdin, plus the Telos gate. Estcourt, QC Office covers the northern tip and the western Québec border corridor.</p>
+    <p class="legend"><span class="dot" style="background:#1e3a8a"></span>Checkpoint <span style="color:#15803d">■</span> Regional office <span style="color:#0891b2">◆</span> USGS river gauge <span style="color:#dc2626">▲</span> Mount Katahdin (5,269 ft) · <span style="color:#15803d">—</span> NMW Perimeter Boundary · dashed lines = 46.610°N Clayton Lake Line and 45.904°N Mount Katahdin Line</p>
+    <p class="katahdin-note"><strong>Three tiers:</strong> Northern Tier — Estcourt, QC Office, north of 46.610°N. Central Tier — Clayton Lake Office, between 45.904°N and 46.610°N. Southern Tier — Millinocket Office, south of 45.904°N. Matagamon (46.135°N) is kept in Central/Clayton by latitude.</p>
   </section>
 
   <section class="card" id="radar" aria-label="Radar">
@@ -203,33 +204,39 @@ footer a{color:#bfe6cf}
 const $=s=>document.querySelector(s);
 let UNIT="F";
 const OFFICES={
- clayton:{name:"Clayton Lake Office",station:"K40B",lat:46.6114,lon:-69.5331,area:"Central & Interior NMW (north of Mount Katahdin)"},
- millinocket:{name:"Millinocket Office",station:"KMLT",lat:45.6570,lon:-68.7090,area:"Southern NMW & Golden Road corridor (south of Mount Katahdin, plus the Telos gate)"},
- estcourt:{name:"Estcourt, QC Office",station:"ESCM1",lat:47.4567,lon:-69.2244,area:"Northern tip & western Québec border corridor"}
+ estcourt:{name:"Estcourt, QC Office",station:"ESCM1",lat:47.4567,lon:-69.2244,area:"Northern Tier — north of 46.610°N (ESCM1 + ECCC)"},
+ clayton:{name:"Clayton Lake Office",station:"K40B",lat:46.6114,lon:-69.5331,area:"Central Tier — between 45.904°N and 46.610°N"},
+ millinocket:{name:"Millinocket Office",station:"KMLT",lat:45.6570,lon:-68.7090,area:"Southern Tier — south of 45.904°N"}
 };
 const CHECKPOINTS=[
- {name:"Clayton Lake",lat:46.6114,lon:-69.5331,office:"clayton"},
- {name:"Allagash",lat:47.0875,lon:-69.0489,office:"clayton"},
- {name:"Little Black",lat:47.1250,lon:-69.0950,office:"clayton"},
- {name:"Fish River",lat:46.7745,lon:-68.5015,office:"clayton"},
- {name:"Six Mile",lat:46.6345,lon:-68.5450,office:"clayton"},
- {name:"Oxbow",lat:46.4250,lon:-68.4950,office:"clayton"},
- {name:"Telos",lat:46.1292,lon:-69.1244,office:"millinocket"},
- {name:"Nesowadnehunk / Abol",lat:45.8850,lon:-69.0450,office:"millinocket"},
- {name:"Twenty Mile / Pittston Farm",lat:45.9250,lon:-69.9250,office:"millinocket"},
- {name:"Seboomook",lat:45.8900,lon:-69.7200,office:"millinocket"},
  {name:"Estcourt Station",lat:47.4567,lon:-69.2244,office:"estcourt",qc:true},
  {name:"St. Pamphile",lat:46.9680,lon:-69.7850,office:"estcourt",qc:true},
- {name:"Daaquam",lat:46.5350,lon:-70.0350,office:"estcourt",qc:true},
- {name:"Lac-Frontière",lat:46.6650,lon:-70.1150,office:"estcourt",qc:true},
- {name:"St. Aurelie",lat:46.1436,lon:-70.3056,office:"estcourt",qc:true}
+ {name:"Allagash",lat:47.0875,lon:-69.0489,office:"estcourt"},
+ {name:"Little Black",lat:47.1250,lon:-69.0950,office:"estcourt"},
+ {name:"St. Francis / Dickey",lat:47.113,lon:-69.088,office:"estcourt"},
+ {name:"Fish River",lat:46.7745,lon:-68.5015,office:"estcourt"},
+ {name:"Clayton Lake",lat:46.6114,lon:-69.5331,office:"clayton"},
+ {name:"Twenty Mile / Pittston Farm",lat:45.940,lon:-69.950,office:"clayton"},
+ {name:"Telos",lat:46.129,lon:-69.124,office:"clayton"},
+ {name:"Daaquam",lat:46.5350,lon:-70.0350,office:"clayton",qc:true},
+ {name:"Lac-Frontière",lat:46.6650,lon:-70.1150,office:"clayton",qc:true},
+ {name:"St. Aurelie",lat:46.1436,lon:-70.3056,office:"clayton",qc:true},
+ {name:"Six Mile",lat:46.6345,lon:-68.5450,office:"clayton"},
+ {name:"Oxbow",lat:46.4250,lon:-68.4950,office:"clayton"},
+ {name:"Ashland",lat:46.631,lon:-68.406,office:"clayton"},
+ {name:"Matagamon",lat:46.135,lon:-68.785,office:"clayton"},
+ {name:"Seboomook",lat:45.891,lon:-69.719,office:"millinocket"},
+ {name:"Canada Falls",lat:45.874,lon:-69.995,office:"millinocket"},
+ {name:"Ripogenus / Caribou",lat:45.881,lon:-69.182,office:"millinocket"},
+ {name:"Nesowadnehunk / Abol",lat:45.885,lon:-69.045,office:"millinocket"}
 ];
 const GAUGES=[
+ {id:"01010000",name:"St. John River at Ninemile Bridge",office:"estcourt"},
  {id:"01010070",name:"Big Black River nr Depot Mtn",office:"estcourt"},
  {id:"01010500",name:"St. John River at Dickey",office:"estcourt"},
- {id:"01010000",name:"St. John River at Ninemile Bridge",office:"clayton"},
- {id:"01011000",name:"Allagash River nr Allagash",office:"clayton"},
- {id:"01012960",name:"Fish River at Soldier Pond",office:"clayton"},
+ {id:"01011000",name:"Allagash River nr Allagash",office:"estcourt"},
+ {id:"01013500",name:"Fish River near Fort Kent",office:"estcourt"},
+ {id:"01015800",name:"Aroostook River at Masardis",office:"clayton"},
  {id:"01017000",name:"Aroostook River at Washburn",office:"clayton"},
  {id:"01027200",name:"North Branch Penobscot nr Pittston Farm",office:"millinocket"},
  {id:"01027240",name:"South Branch Penobscot nr Canada Falls",office:"millinocket"},
@@ -269,7 +276,7 @@ async function loadAlerts(){
  const el=$("#alerts-banner");
  try{
   const d=await getJSON("https://api.weather.gov/alerts/active?zone=MEZ001,MEZ003,MEZ004,MEZ010");
-  const feats=d.features||[];
+  const feats=d.features||[];alertFeats=feats;renderBulletins();
   if(!feats.length){el.className="clear";el.innerHTML="<h2>Alerts</h2><p><strong>No active NWS alerts</strong> for Northern Maine zones MEZ001, MEZ003, MEZ004, MEZ010 as of "+new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+". Source: NWS.</p>";return}
   const hasWarn=feats.some(f=>/Warning/.test(f.properties.event||""));
   el.className=hasWarn?"warn":"watch";
@@ -287,7 +294,9 @@ async function nwsForecast(cp){
  const [fc,hr]=await Promise.all([getJSON(props.forecast),getJSON(props.forecastHourly)]);
  return {grid:props.gridId+" "+props.gridX+","+props.gridY,periods:fc.properties.periods,hourly:hr.properties.periods};
 }
-let currentCP=CHECKPOINTS[0];
+let currentCP=CHECKPOINTS[6]; let alertFeats=[],riverBySite={};
+function bulletin(title,office,body){return title+"\n...The Weather in the NMW Center in "+office+" has issued a "+title+"...\n\nPRECAUTIONARY/PREPAREDNESS ACTIONS...\n"+body+"\n\n- ADDITIONAL DETAILS...\n...IN EFFECT UNTIL FURTHER NOTICE...\n\nWeather in the NMW is an independent Acadia Weather desk, not NWS/ECCC. Official warnings: weather.gov / weather.gc.ca."}
+function renderBulletins(){const out=[];const txt=alertFeats.map(f=>JSON.stringify(f.properties)).join(" ").toLowerCase();if(/blowing snow|flash freeze/.test(txt))out.push(bulletin("Blowing Snow and Flash Freeze Statement","Clayton Lake","Use caution on woods roads. Blowing snow may reduce visibility and wet surfaces may flash freeze."));const eb=riverBySite["01029100"],h=eb&&eb["00065"];if(h&&Number(h.value)<=2.50&&Number(h.value)>=0)out.push(bulletin("Low River Statement","Millinocket","East Branch Penobscot below Grand Lake Matagamon (USGS 01029100) gage height "+Number(h.value).toFixed(2)+" ft. Action stage 7.5 ft, Flood stage 8.5 ft, minimum operational limit 1.91 ft. Exposed rocks and shallows may be hazardous."));for(const g of GAUGES){const r=riverBySite[g.id];if(r&&((r["00060"]&&(r["00060"].qualifiers||[]).includes("Ice"))||(r["00065"]&&(r["00065"].qualifiers||[]).includes("Ice"))))out.push(bulletin("River Ice Notice",OFFICES[g.office].name.replace(" Office",""),g.name+" (USGS "+g.id+") reports the USGS Ice qualifier. Stage/discharge may be ice-affected."))}document.querySelector("#bulletin-body").innerHTML=out.length?out.map(b=>"<pre class=\"bulletin\">"+esc(b)+"</pre>").join(""):"<p>No automated WITNMW bulletins triggered by current live data.</p>"}
 async function loadCheckpoint(cp){
  currentCP=cp;
  document.querySelectorAll(".pill[data-cp]").forEach(b=>b.classList.toggle("active",b.dataset.cp===cp.name));
@@ -361,19 +370,22 @@ async function loadOutlook(){
 }
 let map,radarLayer=null;
 function initMap(){
- map=L.map("map",{minZoom:6,maxZoom:15}).setView([46.65,-69.40],7);
- setTimeout(()=>{map.invalidateSize();map.setView([46.65,-69.40],7)},300);
+ map=L.map("map",{minZoom:6,maxZoom:15});
+ map.fitBounds([[45.65,-70.35],[47.48,-68.38]],{padding:[24,24]});
+ setTimeout(()=>{map.invalidateSize();map.fitBounds([[45.65,-70.35],[47.48,-68.38]],{padding:[24,24]})},300);
  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap contributors",maxZoom:15}).addTo(map);
- L.polyline([[45.904,-70.6],[45.904,-67.8]],{color:"#a41623",weight:2,dashArray:"6 6"}).addTo(map)
-  .bindPopup("Mount Katahdin latitude (45.904°N) — north/south office split");
- const pin=color=>L.divIcon({className:"",html:"<span style='display:block;width:14px;height:14px;border-radius:50%;background:"+color+";border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)'></span>",iconSize:[14,14],iconAnchor:[7,7]});
- CHECKPOINTS.forEach(cp=>L.marker([cp.lat,cp.lon],{icon:pin("#16324f")}).addTo(map)
-  .bindPopup("<strong>"+esc(cp.name)+" Checkpoint</strong><br>"+esc(OFFICES[cp.office].name)+" · "+OFFICES[cp.office].station+"<br><a href='#checkpoints' onclick='return false'>Select it in the Checkpoints section above</a>"));
- Object.values(OFFICES).forEach(o=>L.marker([o.lat,o.lon],{icon:pin("#2e7d4f")}).addTo(map)
-  .bindPopup("<strong>"+esc(o.name)+"</strong> ("+o.station+")<br>"+esc(o.area)));
- L.marker([45.904,-68.922],{icon:pin("#a41623")}).addTo(map)
-  .bindPopup("<strong>Mount Katahdin</strong> (45.904, -68.922)<br>Landmark on the north/south office split: Clayton Lake Office north of Katahdin, Millinocket Office south of Katahdin (plus Telos).");
- window.__gaugePin=pin;
+ L.polygon([[47.48,-69.85],[47.48,-68.45],[46.85,-68.38],[46.35,-68.42],[45.90,-68.65],[45.65,-68.70],[45.65,-70.05],[46.05,-70.35],[46.75,-70.20],[47.15,-69.95]],{color:"#15803d",weight:2.5,fill:false}).addTo(map).bindPopup("NMW Perimeter Boundary");
+ L.polyline([[46.610,-70.35],[46.610,-68.38]],{color:"#15803d",weight:2,dashArray:"6 6"}).addTo(map).bindPopup("46.610°N Clayton Lake Line");
+ L.polyline([[45.904,-70.35],[45.904,-68.38]],{color:"#dc2626",weight:2,dashArray:"6 6"}).addTo(map).bindPopup("45.904°N Mount Katahdin Line");
+ const icon=(html)=>L.divIcon({className:"",html:html,iconSize:[16,16],iconAnchor:[8,8]});
+ const pin=color=>icon("<span style='display:block;width:14px;height:14px;border-radius:50%;background:"+color+";border:2px solid #fff'></span>");
+ const square=icon("<span style='display:block;width:14px;height:14px;background:#15803d;border:2px solid #fff'></span>");
+ const diamond=icon("<span style='display:block;width:12px;height:12px;background:#0891b2;border:2px solid #fff;transform:rotate(45deg)'></span>");
+ const tri=icon("<span style='color:#dc2626;font-size:18px;line-height:16px'>▲</span>");
+ CHECKPOINTS.forEach(cp=>L.marker([cp.lat,cp.lon],{icon:pin("#1e3a8a")}).addTo(map).bindTooltip(cp.name,{permanent:true,direction:"right",offset:[6,0]}).bindPopup("<strong>"+esc(cp.name)+" Checkpoint</strong><br>"+esc(OFFICES[cp.office].name)));
+ Object.values(OFFICES).forEach(o=>L.marker([o.lat+0.018,o.lon+0.025],{icon:square}).addTo(map).bindTooltip(o.name,{permanent:true,direction:"right",offset:[6,0]}).bindPopup("<strong>"+esc(o.name)+"</strong> ("+o.station+")<br>"+esc(o.area)));
+ L.marker([45.904,-68.922],{icon:tri}).addTo(map).bindTooltip("Mount Katahdin (5,269 ft)",{permanent:true,direction:"right",offset:[6,0]}).bindPopup("<strong>Mount Katahdin</strong> (5,269 ft)");
+ window.__gaugePin=()=>diamond;
 }
 async function toggleRadar(){
  const btn=$("#radar-toggle"),status=$("#radar-status");
@@ -401,7 +413,7 @@ async function loadRivers(){
    bySite[id]=bySite[id]||{geo:t.sourceInfo.geoLocation&&t.sourceInfo.geoLocation.geogLocation};
    bySite[id][param]=last||null;
   });
-  let html="";
+  riverBySite=bySite;renderBulletins();let html="";
   for(const key of Object.keys(OFFICES)){
    html+="<h3>"+esc(OFFICES[key].name)+"</h3><div class='scrollx'><table><thead><tr><th>Gauge</th><th class='num'>Discharge</th><th class='num'>Gage height</th><th>Observed</th></tr></thead><tbody>";
    GAUGES.filter(g=>g.office===key).forEach(g=>{
@@ -414,7 +426,7 @@ async function loadRivers(){
     const when=(h&&h.dateTime)||(q&&q.dateTime);
     html+="<tr><td><a href='https://waterdata.usgs.gov/monitoring-location/"+g.id+"/' target='_blank' rel='noopener'>"+esc(g.name)+"</a><br><span class='src'>USGS "+g.id+"</span></td><td class='num'>"+qTxt+"</td><td class='num'>"+hTxt+"</td><td>"+(when?ageBadge(when):"—")+"</td></tr>";
     if(s.geo&&window.__gaugePin&&map){
-     L.marker([s.geo.latitude,s.geo.longitude],{icon:window.__gaugePin("#14508c")}).addTo(map)
+     L.marker([s.geo.latitude,s.geo.longitude],{icon:window.__gaugePin()}).addTo(map)
       .bindPopup("<strong>"+esc(g.name)+"</strong><br>USGS "+g.id+" · "+esc(OFFICES[key].name)+"<br>See River Monitoring for live discharge and stage.");
     }
    });
