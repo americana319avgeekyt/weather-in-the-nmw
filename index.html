@@ -132,7 +132,7 @@ footer a{color:#bfe6cf}
   </section>
 
   <section class="card" id="outlook" aria-label="Daily outlook">
-    <h2>NMW Woods Outlook · Forecaster Jarvis</h2>
+    <h2>Weather in the NMW Outlook · Forecaster Jarvis</h2>
     <p class="sub" id="outlook-sub">Built live from the NWS forecast for the Clayton Lake checkpoint and Open-Meteo sun times — no invented commentary. <span class="loading">Loading…</span></p>
     <div id="outlook-body"><p class="loading">Loading today's outlook…</p></div>
   </section>
@@ -343,7 +343,7 @@ function buildPills(){
  }
 }
 async function loadOutlook(){
- const body=$("#outlook-body"),sub=$("#outlook-sub");const cp=CHECKPOINTS[0];
+ const body=$("#outlook-body"),sub=$("#outlook-sub");const cp=CHECKPOINTS.find(c=>c.name==="Clayton Lake");
  try{
   const [nws,om]=await Promise.all([nwsForecast(cp),getJSON(openMeteoURL(cp)).catch(()=>null)]);
   const day=nws.periods.find(p=>p.isDaytime)||nws.periods[0];
